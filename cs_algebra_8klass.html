@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>CS: Алгебра 8 Класс — Defuse Edition</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0d0f12;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: none;
+  }
+  #menu-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #1b222c 0%, #0a0c10 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  #menu-overlay h1 {
+    font-size: 2.6rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: #f39c12;
+    text-shadow: 0 0 20px rgba(243, 156, 18, 0.5);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  #menu-overlay p.subtitle {
+    color: #95a5a6;
+    margin-bottom: 24px;
+    font-size: 1.05rem;
+    text-align: center;
+  }
+  .weapon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    max-width: 920px;
+    width: 100%;
+    margin-bottom: 28px;
+  }
+  .weapon-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 18px;
+    transition: all 0.2s;
+  }
+  .weapon-card.selected-weapon {
+    border-color: #f39c12;
+    background: rgba(243, 156, 18, 0.1);
+    box-shadow: 0 0 20px rgba(243, 156, 18, 0.25);
+  }
+  .weapon-title {
+    font-size: 1.3rem;
+    font-weight: bold;
+    margin-bottom: 12px;
+    color: #ecf0f1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .skin-btn {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #1e2733;
+    border: 1px solid #34495e;
+    border-radius: 8px;
+    color: #ecf0f1;
+    font-size: 0.95rem;
+    text-align: left;
+    cursor: pointer;
+    transition: 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .skin-btn:hover {
+    background: #2c3a4c;
+    border-color: #f39c12;
+  }
+  .skin-btn.active {
+    background: #f39c12;
+    color: #0d0f12;
+    font-weight: bold;
+    border-color: #f39c12;
+  }
+  .skin-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(0,0,0,0.4);
+  }
+  #start-btn {
+    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    color: #fff;
+    border: none;
+    padding: 16px 48px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    box-shadow: 0 8px 25px rgba(46, 204, 113, 0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  #start-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(46, 204, 113, 0.6);
+  }
+
+  #hud {
+    position: fixed;
+    top: 15px;
+    left: 20px;
+    right: 20px;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-box {
+    background: rgba(13, 15, 18, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    backdrop-filter: blur(4px);
+  }
+  #timer-box {
+    color: #e74c3c;
+    font-size: 1.4rem;
+    letter-spacing: 1px;
+  }
+  #mission-box {
+    color: #f1c40f;
+  }
+  #change-weapon-btn {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  #change-weapon-btn:hover { background: rgba(255, 255, 255, 0.25); }
+
+  #math-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    cursor: default;
+  }
+  .math-card {
+    background: #161b22;
+    border: 2px solid #f39c12;
+    border-radius: 14px;
+    padding: 28px 34px;
+    max-width: 560px;
+    width: 92%;
+    text-align: center;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.8);
+  }
+  .math-badge {
+    display: inline-block;
+    background: #f39c12;
+    color: #0d0f12;
+    font-weight: bold;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .math-timer {
+    color: #e74c3c;
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+  }
+  #math-question {
+    font-size: 1.55rem;
+    font-weight: bold;
+    margin: 16px 0;
+    color: #fff;
+    background: #0d1117;
+    padding: 16px;
+    border-radius: 10px;
+    border: 1px solid #30363d;
+    line-height: 1.4;
+  }
+  #math-hint {
+    font-size: 0.9rem;
+    color: #8b949e;
+    margin-bottom: 14px;
+  }
+  #math-input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 1.3rem;
+    border-radius: 8px;
+    border: 2px solid #30363d;
+    background: #0d1117;
+    color: #fff;
+    text-align: center;
+    outline: none;
+    margin-bottom: 14px;
+  }
+  #math-input:focus { border-color: #f39c12; }
+  .math-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .math-actions button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #submit-answer-btn { background: #2ecc71; color: #0d0f12; }
+  #submit-answer-btn:hover { background: #27ae60; }
+  #cancel-shot-btn { background: #30363d; color: #c9d1d9; }
+  #cancel-shot-btn:hover { background: #484f58; }
+  #math-feedback {
+    margin-top: 12px;
+    font-weight: bold;
+    min-height: 22px;
+    color: #e74c3c;
+  }
+
+  #end-screen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+    cursor: default;
+  }
+  #meme-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .end-controls {
+    position: relative;
+    z-index: 55;
+    margin-top: auto;
+    margin-bottom: 35px;
+    display: flex;
+    gap: 16px;
+  }
+  .end-btn {
+    padding: 14px 32px;
+    font-size: 1.15rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #f39c12;
+    color: #0d0f12;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.7);
+  }
+  .end-btn:hover { background: #e67e22; }
+</style>
+</head>
+<body>
+
+<div id="menu-overlay">
+  <h1>CS: Алгебра 8 Класс</h1>
+  <p class="subtitle">Убей 5 противников (по 2 мин на пример), затем раздефай бомбу (10 примеров за 15 мин)!</p>
+
+  <div class="weapon-grid">
+    <div class="weapon-card selected-weapon" data-weapon="deagle">
+      <div class="weapon-title"><span>Desert Eagle</span><span>🔫</span></div>
+      <button class="skin-btn active" data-weapon="deagle" data-skin="nightstorm">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #1b2a4a, #4a6fa5);"></span>Ночная буря
+      </button>
+      <button class="skin-btn" data-weapon="deagle" data-skin="goldkoi">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #d4af37, #e67e22);"></span>Золотой карп
+      </button>
+      <button class="skin-btn" data-weapon="deagle" data-skin="blaze">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #111, #ff4500);"></span>Пламя (Blaze)
+      </button>
+    </div>
+
+    <div class="weapon-card" data-weapon="ak47">
+      <div class="weapon-title"><span>AK-47</span><span>🔥</span></div>
+      <button class="skin-btn" data-weapon="ak47" data-skin="casehardened">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #2980b9, #f1c40f, #8e44ad);"></span>Поверхностная закалка
+      </button>
+      <button class="skin-btn" data-weapon="ak47" data-skin="asiimov">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #fff, #ff6b00, #111);"></span>Азимов (Asiimov)
+      </button>
+      <button class="skin-btn" data-weapon="ak47" data-skin="vulcan">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #111, #00d2ff, #fff);"></span>Вулкан (Vulcan)
+      </button>
+    </div>
+
+    <div class="weapon-card" data-weapon="usps">
+      <div class="weapon-title"><span>USP-S</span><span>🎯</span></div>
+      <button class="skin-btn" data-weapon="usps" data-skin="orion">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #1a1a1a, #ff7b00);"></span>Орион (Orion)
+      </button>
+      <button class="skin-btn" data-weapon="usps" data-skin="traitor">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #8b0000, #d4af37);"></span>Предатель (Traitor)
+      </button>
+      <button class="skin-btn" data-weapon="usps" data-skin="neonoir">
+        <span class="skin-dot" style="background: linear-gradient(45deg, #ff007f, #00f0ff, #111);"></span>Неонуар (Neo-Noir)
+      </button>
+    </div>
+  </div>
+
+  <button id="start-btn">В БОЙ!</button>
+</div>
+
+<div id="hud">
+  <div class="hud-box" id="mission-box">Цель: Убить противников (0 / 5)</div>
+  <div class="hud-box" id="timer-box">02:00</div>
+  <div class="hud-box" style="display:flex; align-items:center; gap:12px;">
+    <span id="weapon-hud">Desert Eagle | Ночная буря</span>
+    <button id="change-weapon-btn">Сменить пушку</button>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="math-modal">
+  <div class="math-card">
+    <div class="math-badge" id="math-stage-badge">Выстрел в цель!</div>
+    <div class="math-timer" id="modal-timer">Осталось: 02:00</div>
+    <div id="math-question">x² - 5x + 6 = 0</div>
+    <div id="math-hint">Введите число (если дробь — через точку, например 2.5)</div>
+    <input type="text" id="math-input" placeholder="Ваш ответ..." autocomplete="off">
+    <div class="math-actions">
+      <button id="submit-answer-btn">ПОДТВЕРДИТЬ</button>
+      <button id="cancel-shot-btn">Отмена</button>
+    </div>
+    <div id="math-feedback"></div>
+  </div>
+</div>
+
+<div id="end-screen">
+  <canvas id="meme-canvas"></canvas>
+  <div class="end-controls">
+    <button class="end-btn" id="restart-btn">Сыграть ещё раз</button>
+  </div>
+</div>
+
+<script>
+const WEAPONS = {
+  deagle: {
+    name: 'Desert Eagle',
+    skins: {
+      nightstorm: { label: 'Ночная буря', primary: '#1e325c', secondary: '#4a6fa5', accent: '#8fb3e8' },
+      goldkoi: { label: 'Золотой карп', primary: '#d4af37', secondary: '#e67e22', accent: '#fff2a6' },
+      blaze: { label: 'Пламя (Blaze)', primary: '#18181b', secondary: '#ff4500', accent: '#ffcc00' }
+    }
+  },
+  ak47: {
+    name: 'AK-47',
+    skins: {
+      casehardened: { label: 'Поверхностная закалка', primary: '#2980b9', secondary: '#d4af37', accent: '#8e44ad' },
+      asiimov: { label: 'Азимов (Asiimov)', primary: '#f4f6f8', secondary: '#ff6b00', accent: '#18181b' },
+      vulcan: { label: 'Вулкан (Vulcan)', primary: '#14171c', secondary: '#00d2ff', accent: '#ffffff' }
+    }
+  },
+  usps: {
+    name: 'USP-S',
+    skins: {
+      orion: { label: 'Орион (Orion)', primary: '#1c1c1e', secondary: '#ff7b00', accent: '#a1a1aa' },
+      traitor: { label: 'Предатель (Traitor)', primary: '#7f1d1d', secondary: '#d4af37', accent: '#fef08a' },
+      neonoir: { label: 'Неонуар (Neo-Noir)', primary: '#18181b', secondary: '#ec4899', accent: '#06b6d4' }
+    }
+  }
+};
+
+let selectedWeapon = 'deagle';
+let selectedSkin = 'nightstorm';
+
+document.querySelectorAll('.skin-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.skin-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.weapon-card').forEach(c => c.classList.remove('selected-weapon'));
+    btn.classList.add('active');
+    selectedWeapon = btn.dataset.weapon;
+    selectedSkin = btn.dataset.skin;
+    btn.closest('.weapon-card').classList.add('selected-weapon');
+  });
+});
+
+// === ГЕНЕРАТОР ПРИМЕРОВ 8 КЛАССА ПО АЛГЕБРЕ ===
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generateAlgebra8Problem() {
+  const type = randInt(1, 7);
+  let q = '';
+  let ans = 0;
+
+  if (type === 1) {
+    // 1. Квадратное уравнение x^2 + bx + c = 0 (найти больший или меньший корень)
+    let x1 = randInt(-9, 9);
+    let x2 = randInt(-9, 9);
+    while (x1 === x2) x2 = randInt(-9, 9);
+    const b = -(x1 + x2);
+    const c = x1 * x2;
+    const bStr = b === 0 ? '' : (b === 1 ? '+ x ' : (b === -1 ? '- x ' : (b > 0 ? `+ ${b}x ` : `- ${Math.abs(b)}x `)));
+    const cStr = c === 0 ? '' : (c > 0 ? `+ ${c}` : `- ${Math.abs(c)}`);
+    if (Math.random() < 0.5) {
+      q = `Решите уравнение: x² ${bStr}${cStr} = 0. В ответ запишите БОЛЬШИЙ корень`;
+      ans = Math.max(x1, x2);
+    } else {
+      q = `Решите уравнение: x² ${bStr}${cStr} = 0. В ответ запишите МЕНЬШИЙ корень`;
+      ans = Math.min(x1, x2);
+    }
+  } else if (type === 2) {
+    // 2. Дискриминант квадратного уравнения ax^2 + bx + c = 0
+    const a = randInt(1, 4);
+    const b = randInt(-9, 9);
+    const c = randInt(-6, 6);
+    const aStr = a === 1 ? 'x²' : `${a}x²`;
+    const bStr = b === 0 ? '' : (b > 0 ? `+ ${b}x` : `- ${Math.abs(b)}x`);
+    const cStr = c === 0 ? '' : (c > 0 ? `+ ${c}` : `- ${Math.abs(c)}`);
+    q = `Найдите дискриминант уравнения: ${aStr} ${bStr} ${cStr} = 0`;
+    ans = b * b - 4 * a * c;
+  } else if (type === 3) {
+    // 3. Арифметический квадратный корень: a * sqrt(m) - b * sqrt(n)
+    const squares = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
+    const sq1 = squares[randInt(0, squares.length - 1)];
+    const sq2 = squares[randInt(0, squares.length - 1)];
+    const k1 = randInt(2, 6);
+    const k2 = randInt(1, 5);
+    if (Math.random() < 0.5) {
+      q = `Вычислите: ${k1}√${sq1} + ${k2}√${sq2}`;
+      ans = k1 * Math.sqrt(sq1) + k2 * Math.sqrt(sq2);
+    } else {
+      q = `Вычислите: ${k1}√${sq1} − ${k2}√${sq2}`;
+      ans = k1 * Math.sqrt(sq1) - k2 * Math.sqrt(sq2);
+    }
+  } else if (type === 4) {
+    // 4. Свойства квадратных корней: sqrt(a * b) или sqrt(a) * sqrt(b)
+    const base = randInt(2, 7);
+    const p1 = randInt(2, 9);
+    const p2 = randInt(2, 9);
+    const n1 = base * p1 * p1;
+    const n2 = base * p2 * p2;
+    q = `Вычислите: √${n1} · √${n2}`;
+    ans = base * p1 * p2;
+  } else if (type === 5) {
+    // 5. Степень с целым отрицательным показателем: a^(-2) * a^5 или (1/a)^(-2)
+    const a = randInt(2, 6);
+    const exp1 = randInt(-5, -2);
+    const diff = randInt(1, 3);
+    const exp2 = -exp1 + diff;
+    q = `Вычислите: ${a}^(${exp1}) · ${a}^${exp2}`;
+    ans = Math.pow(a, diff);
+  } else if (type === 6) {
+    // 6. Дробно-рациональное уравнение: (x + a) / (x + b) = c
+    let x = randInt(-8, 8);
+    let b = randInt(-7, 7);
+    while (x + b === 0) b = randInt(-7, 7);
+    let c = randInt(2, 5);
+    const a = c * (x + b) - x;
+    const aStr = a >= 0 ? `+ ${a}` : `- ${Math.abs(a)}`;
+    const bStr = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+    q = `Решите дробное уравнение: (x ${aStr}) / (x ${bStr}) = ${c}`;
+    ans = x;
+  } else {
+    // 7. Линейное неравенство: ax + b > c или ax + b < c (наибольшее/наименьшее целое решение)
+    const x0 = randInt(-6, 6);
+    const a = randInt(2, 5);
+    const b = randInt(-10, 10);
+    const c = a * x0 + b;
+    const bStr = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+    if (Math.random() < 0.5) {
+      q = `Укажите НАИМЕНЬШЕЕ целое решение неравенства: ${a}x ${bStr} > ${c}`;
+      ans = x0 + 1;
+    } else {
+      q = `Укажите НАИБОЛЬШЕЕ целое решение неравенства: ${a}x ${bStr} < ${c}`;
+      ans = x0 - 1;
+    }
+  }
+  return { question: q, answer: ans };
+}
+
+// === ИГРОВОЕ СОСТОЯНИЕ И CANVAS ===
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let gameState = 'menu';
+let kills = 0;
+const TARGET_KILLS = 5;
+let defuseStep = 0;
+const TARGET_DEFUSE = 10;
+let timeLeft = 120;
+let timerInterval = null;
+let currentProblem = null;
+
+let mouseX = canvas.width / 2;
+let mouseY = canvas.height / 2;
+let recoilOffset = 0;
+let muzzleFlash = 0;
+let hitMarkerTimer = 0;
+let bloodParticles = [];
+
+let enemy = {
+  active: true,
+  x: canvas.width * 0.5,
+  y: canvas.height * 0.52,
+  scale: 1,
+  vx: 2.2,
+  alive: true
+};
+
+let bomb = {
+  active: false,
+  x: canvas.width * 0.5,
+  y: canvas.height * 0.62,
+  w: 140,
+  h: 85,
+  blink: 0
+};
+
+function spawnEnemy() {
+  enemy.active = true;
+  enemy.alive = true;
+  enemy.x = randInt(canvas.width * 0.25, canvas.width * 0.75);
+  enemy.y = canvas.height * 0.53;
+  enemy.scale = 0.9 + Math.random() * 0.25;
+  enemy.vx = (Math.random() < 0.5 ? -1 : 1) * (1.8 + kills * 0.45);
+}
+
+function activateBomb() {
+  enemy.active = false;
+  bomb.active = true;
+  bomb.x = canvas.width * 0.5;
+  bomb.y = canvas.height * 0.62;
+  defuseStep = 0;
+  timeLeft = 15 * 60;
+  updateHUD();
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function updateHUD() {
+  const missionEl = document.getElementById('mission-box');
+  if (kills < TARGET_KILLS) {
+    missionEl.textContent = `Цель: Убить противников (${kills} / ${TARGET_KILLS})`;
+    missionEl.style.color = '#f1c40f';
+  } else {
+    missionEl.textContent = `БОМБА НА ПЛЕНТУ! Выстрели по бомбе (${defuseStep} / ${TARGET_DEFUSE})`;
+    missionEl.style.color = '#ff4757';
+  }
+  const wObj = WEAPONS[selectedWeapon];
+  const sObj = wObj.skins[selectedSkin];
+  document.getElementById('weapon-hud').textContent = `${wObj.name} | ${sObj.label}`;
+  document.getElementById('timer-box').textContent = formatTime(timeLeft);
+  document.getElementById('modal-timer').textContent = `Осталось времени: ${formatTime(timeLeft)}`;
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (gameState === 'playing' || gameState === 'modal') {
+      timeLeft--;
+      updateHUD();
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        triggerGameOver();
+      }
+    }
+  }, 1000);
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('menu-overlay').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  kills = 0;
+  defuseStep = 0;
+  bomb.active = false;
+  timeLeft = 120;
+  spawnEnemy();
+  gameState = 'playing';
+  updateHUD();
+  startTimer();
+});
+
+document.getElementById('change-weapon-btn').addEventListener('click', () => {
+  gameState = 'menu';
+  document.getElementById('menu-overlay').style.display = 'flex';
+});
+
+document.getElementById('restart-btn').addEventListener('click', () => {
+  document.getElementById('end-screen').style.display = 'none';
+  document.getElementById('menu-overlay').style.display = 'flex';
+  gameState = 'menu';
+});
+
+window.addEventListener('mousemove', (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (gameState !== 'playing' || e.button !== 0) return;
+
+  recoilOffset = 22;
+  muzzleFlash = 5;
+
+  if (enemy.active && enemy.alive) {
+    const ew = 90 * enemy.scale;
+    const eh = 210 * enemy.scale;
+    const left = enemy.x - ew / 2;
+    const right = enemy.x + ew / 2;
+    const top = enemy.y - eh / 2;
+    const bottom = enemy.y + eh / 2;
+
+    if (mouseX >= left && mouseX <= right && mouseY >= top && mouseY <= bottom) {
+      hitMarkerTimer = 12;
+      spawnBlood(mouseX, mouseY);
+      openMathModal(false);
+    }
+  } else if (bomb.active) {
+    const left = bomb.x - bomb.w / 2 - 20;
+    const right = bomb.x + bomb.w / 2 + 20;
+    const top = bomb.y - bomb.h / 2 - 20;
+    const bottom = bomb.y + bomb.h / 2 + 20;
+
+    if (mouseX >= left && mouseX <= right && mouseY >= top && mouseY <= bottom) {
+      hitMarkerTimer = 10;
+      openMathModal(true);
+    }
+  }
+});
+
+function spawnBlood(x, y) {
+  for (let i = 0; i < 16; i++) {
+    bloodParticles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 9,
+      vy: (Math.random() - 0.5) * 9 - 2,
+      life: 25 + Math.random() * 15,
+      r: 3 + Math.random() * 4
+    });
+  }
+}
+
+const mathModal = document.getElementById('math-modal');
+const mathInput = document.getElementById('math-input');
+const mathFeedback = document.getElementById('math-feedback');
+
+function openMathModal(isBomb) {
+  gameState = 'modal';
+  currentProblem = generateAlgebra8Problem();
+  document.getElementById('math-stage-badge').textContent = isBomb
+    ? `Обезвреживание бомбы: пример ${defuseStep + 1} из ${TARGET_DEFUSE}`
+    : `Попадание! Решите пример, чтобы добить врага (${kills + 1}/${TARGET_KILLS})`;
+  document.getElementById('math-question').textContent = currentProblem.question;
+  mathInput.value = '';
+  mathFeedback.textContent = '';
+  mathModal.style.display = 'flex';
+  setTimeout(() => mathInput.focus(), 50);
+}
+
+document.getElementById('cancel-shot-btn').addEventListener('click', () => {
+  mathModal.style.display = 'none';
+  gameState = 'playing';
+});
+
+function checkAnswer() {
+  const raw = mathInput.value.trim().replace(',', '.');
+  if (raw === '') return;
+  const userVal = Number(raw);
+
+  if (!isNaN(userVal) && Math.abs(userVal - currentProblem.answer) < 0.001) {
+    mathFeedback.style.color = '#2ecc71';
+    mathFeedback.textContent = 'Верно!';
+
+    if (kills < TARGET_KILLS) {
+      kills++;
+      mathModal.style.display = 'none';
+      gameState = 'playing';
+
+      if (kills < TARGET_KILLS) {
+        timeLeft = 120;
+        spawnEnemy();
+      } else {
+        activateBomb();
+      }
+      updateHUD();
+    } else {
+      defuseStep++;
+      updateHUD();
+      if (defuseStep >= TARGET_DEFUSE) {
+        mathModal.style.display = 'none';
+        clearInterval(timerInterval);
+        triggerVictory();
+      } else {
+        currentProblem = generateAlgebra8Problem();
+        document.getElementById('math-stage-badge').textContent =
+          `Обезвреживание бомбы: пример ${defuseStep + 1} из ${TARGET_DEFUSE}`;
+        document.getElementById('math-question').textContent = currentProblem.question;
+        mathInput.value = '';
+        mathFeedback.textContent = `Отлично! Осталось примеров: ${TARGET_DEFUSE - defuseStep}`;
+        mathInput.focus();
+      }
+    }
+  } else {
+    mathFeedback.style.color = '#e74c3c';
+    mathFeedback.textContent = 'Неверно! Попробуй посчитать ещё раз.';
+    mathInput.select();
+  }
+}
+
+document.getElementById('submit-answer-btn').addEventListener('click', checkAnswer);
+mathInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') checkAnswer();
+});
+
+function drawBackground() {
+  const w = canvas.width;
+  const h = canvas.height;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.58);
+  skyGrad.addColorStop(0, '#1e3c72');
+  skyGrad.addColorStop(1, '#f3a683');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, w, h * 0.58);
+
+  const groundGrad = ctx.createLinearGradient(0, h * 0.58, 0, h);
+  groundGrad.addColorStop(0, '#c29b61');
+  groundGrad.addColorStop(1, '#7f6036');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, h * 0.58, w, h * 0.42);
+
+  ctx.fillStyle = '#d4b483';
+  ctx.fillRect(w * 0.08, h * 0.28, w * 0.24, h * 0.32);
+  ctx.fillRect(w * 0.68, h * 0.25, w * 0.25, h * 0.35);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(w * 0.30, h * 0.28, w * 0.02, h * 0.32);
+  ctx.fillRect(w * 0.68, h * 0.25, w * 0.02, h * 0.35);
+
+  ctx.save();
+  ctx.fillStyle = '#c0392b';
+  ctx.font = 'bold 54px sans-serif';
+  ctx.fillText('A', w * 0.17, h * 0.44);
+  ctx.strokeStyle = '#c0392b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(w * 0.185, h * 0.422, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  drawCrate(w * 0.14, h * 0.50, 95, 95);
+  drawCrate(w * 0.21, h * 0.53, 75, 75);
+  drawCrate(w * 0.74, h * 0.49, 105, 105);
+}
+
+function drawCrate(x, y, w, h) {
+  ctx.fillStyle = '#9c6f44';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#5c3d21';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(x, y, w, h);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w, y + h);
+  ctx.moveTo(x + w, y);
+  ctx.lineTo(x, y + h);
+  ctx.stroke();
+}
+
+function drawEnemy() {
+  if (!enemy.active || !enemy.alive) return;
+
+  if (gameState === 'playing') {
+    enemy.x += enemy.vx;
+    if (enemy.x < canvas.width * 0.22 || enemy.x > canvas.width * 0.78) {
+      enemy.vx *= -1;
+    }
+  }
+
+  ctx.save();
+  ctx.translate(enemy.x, enemy.y);
+  ctx.scale(enemy.scale, enemy.scale);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 102, 42, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#3d4c3a';
+  ctx.fillRect(-26, 25, 20, 75);
+  ctx.fillRect(6, 25, 20, 75);
+
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(-28, 92, 24, 12);
+  ctx.fillRect(4, 92, 24, 12);
+
+  ctx.fillStyle = '#5c4033';
+  ctx.beginPath();
+  ctx.roundRect(-34, -45, 68, 75, 10);
+  ctx.fill();
+
+  ctx.fillStyle = '#2c3e50';
+  ctx.fillRect(-28, -40, 56, 58);
+
+  ctx.fillStyle = '#222';
+  ctx.beginPath();
+  ctx.arc(0, -68, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#f1c27d';
+  ctx.fillRect(-13, -74, 26, 9);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(-9, -72, 5, 4);
+  ctx.fillRect(4, -72, 5, 4);
+
+  ctx.fillStyle = '#111';
+  ctx.fillRect(-40, -18, 82, 11);
+  ctx.fillStyle = '#8b4513';
+  ctx.fillRect(20, -16, 22, 14);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(-35, -106, 70, 8);
+  ctx.fillStyle = '#e74c3c';
+  ctx.fillRect(-34, -105, 68, 6);
+
+  ctx.restore();
+}
+
+function drawBomb() {
+  if (!bomb.active) return;
+  bomb.blink = (bomb.blink + 1) % 40;
+
+  ctx.save();
+  ctx.translate(bomb.x, bomb.y);
+
+  ctx.shadowColor = '#ff3838';
+  ctx.shadowBlur = bomb.blink < 20 ? 25 : 8;
+
+  ctx.fillStyle = '#636e72';
+  ctx.beginPath();
+  ctx.roundRect(-bomb.w / 2, -bomb.h / 2, bomb.w, bomb.h, 8);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = '#e74c3c';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-55, -25);
+  ctx.bezierCurveTo(-20, -55, 20, 45, 55, -20);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#f1c40f';
+  ctx.beginPath();
+  ctx.moveTo(-50, 25);
+  ctx.bezierCurveTo(-10, 50, 20, -40, 50, 20);
+  ctx.stroke();
+
+  ctx.fillStyle = '#1e272e';
+  ctx.fillRect(-42, -24, 84, 32);
+  ctx.fillStyle = bomb.blink < 20 ? '#ff3f34' : '#801b16';
+  ctx.font = 'bold 18px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('7355608', 0, -3);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(`ВЫСТРЕЛИ ДЛЯ ДЕФЬЮЗА (${defuseStep}/${TARGET_DEFUSE})`, 0, -bomb.h / 2 - 14);
+
+  ctx.restore();
+}
+
+function drawFirstPersonWeapon() {
+  const w = canvas.width;
+  const h = canvas.height;
+  const skin = WEAPONS[selectedWeapon].skins[selectedSkin];
+
+  const swayX = (mouseX - w / 2) * 0.04;
+  const swayY = (mouseY - h / 2) * 0.03 + recoilOffset;
+
+  ctx.save();
+  ctx.translate(w * 0.68 + swayX, h * 0.86 + swayY);
+
+  if (muzzleFlash > 0) {
+    ctx.fillStyle = 'rgba(255, 220, 80, 0.85)';
+    ctx.beginPath();
+    ctx.arc(-110, -145, 45 + Math.random() * 20, 0, Math.PI * 2);
+    ctx.fill();
+    muzzleFlash--;
+  }
+
+  if (selectedWeapon === 'deagle') {
+    ctx.fillStyle = '#2d3436';
+    ctx.beginPath();
+    ctx.roundRect(-25, -45, 95, 170, 20);
+    ctx.fill();
+
+    ctx.save();
+    ctx.rotate(-0.35);
+    ctx.fillStyle = skin.primary;
+    ctx.beginPath();
+    ctx.roundRect(-140, -95, 175, 44, 6);
+    ctx.fill();
+
+    ctx.fillStyle = skin.secondary;
+    ctx.fillRect(-135, -82, 165, 14);
+    ctx.fillStyle = skin.accent;
+    ctx.fillRect(-130, -92, 150, 5);
+
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-148, -90, 10, 24);
+    ctx.restore();
+
+  } else if (selectedWeapon === 'ak47') {
+    ctx.save();
+    ctx.rotate(-0.38);
+
+    ctx.fillStyle = '#1e272e';
+    ctx.fillRect(-260, -85, 130, 14);
+
+    ctx.fillStyle = skin.primary;
+    ctx.beginPath();
+    ctx.roundRect(-150, -95, 230, 48, 8);
+    ctx.fill();
+
+    ctx.fillStyle = skin.secondary;
+    ctx.fillRect(-140, -80, 210, 18);
+
+    ctx.fillStyle = skin.accent;
+    ctx.fillRect(-120, -92, 160, 7);
+
+    ctx.fillStyle = skin.secondary;
+    ctx.beginPath();
+    ctx.moveTo(-40, -48);
+    ctx.lineTo(-10, -48);
+    ctx.lineTo(10, 35);
+    ctx.lineTo(-22, 35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#2d3436';
+    ctx.beginPath();
+    ctx.roundRect(10, -25, 85, 160, 18);
+    ctx.fill();
+
+  } else if (selectedWeapon === 'usps') {
+    ctx.fillStyle = '#2d3436';
+    ctx.beginPath();
+    ctx.roundRect(-20, -40, 88, 165, 20);
+    ctx.fill();
+
+    ctx.save();
+    ctx.rotate(-0.35);
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.roundRect(-225, -88, 105, 26, 5);
+    ctx.fill();
+    ctx.fillStyle = skin.accent;
+    ctx.fillRect(-215, -84, 85, 4);
+
+    ctx.fillStyle = skin.primary;
+    ctx.beginPath();
+    ctx.roundRect(-120, -94, 145, 40, 6);
+    ctx.fill();
+
+    ctx.fillStyle = skin.secondary;
+    ctx.fillRect(-115, -80, 135, 14);
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  if (recoilOffset > 0) recoilOffset *= 0.78;
+}
+
+function drawCrosshair() {
+  if (gameState !== 'playing') return;
+
+  ctx.save();
+  ctx.translate(mouseX, mouseY);
+
+  const gap = 6 + recoilOffset * 0.5;
+  const len = 12;
+  ctx.strokeStyle = '#00ff66';
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.moveTo(0, -gap); ctx.lineTo(0, -gap - len);
+  ctx.moveTo(0, gap); ctx.lineTo(0, gap + len);
+  ctx.moveTo(-gap, 0); ctx.lineTo(-gap - len, 0);
+  ctx.moveTo(gap, 0); ctx.lineTo(gap + len, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = '#00ff66';
+  ctx.fillRect(-1.5, -1.5, 3, 3);
+
+  if (hitMarkerTimer > 0) {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -10); ctx.lineTo(-4, -4);
+    ctx.moveTo(10, -10); ctx.lineTo(4, -4);
+    ctx.moveTo(-10, 10); ctx.lineTo(-4, 4);
+    ctx.moveTo(10, 10); ctx.lineTo(4, 4);
+    ctx.stroke();
+    hitMarkerTimer--;
+  }
+
+  ctx.restore();
+}
+
+function drawParticles() {
+  for (let i = bloodParticles.length - 1; i >= 0; i--) {
+    const p = bloodParticles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.35;
+    p.life--;
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    if (p.life <= 0) bloodParticles.splice(i, 1);
+  }
+}
+
+function triggerVictory() {
+  gameState = 'victory';
+  const endScreen = document.getElementById('end-screen');
+  const mCanvas = document.getElementById('meme-canvas');
+  mCanvas.width = window.innerWidth;
+  mCanvas.height = window.innerHeight;
+  const mCtx = mCanvas.getContext('2d');
+  endScreen.style.display = 'flex';
+
+  const isLitvin = Math.random() < 0.5;
+  const w = mCanvas.width;
+  const h = mCanvas.height;
+
+  if (isLitvin) {
+    const grad = mCtx.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w * 0.7);
+    grad.addColorStop(0, '#00b894');
+    grad.addColorStop(1, '#0984e3');
+    mCtx.fillStyle = grad;
+    mCtx.fillRect(0, 0, w, h);
+
+    mCtx.save();
+    mCtx.translate(w / 2, h / 2);
+    mCtx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    for (let i = 0; i < 12; i++) {
+      mCtx.rotate(Math.PI / 6);
+      mCtx.beginPath();
+      mCtx.moveTo(0, 0);
+      mCtx.lineTo(-60, -h);
+      mCtx.lineTo(60, -h);
+      mCtx.closePath();
+      mCtx.fill();
+    }
+    mCtx.restore();
+
+    mCtx.save();
+    mCtx.translate(w / 2, h * 0.52);
+    mCtx.fillStyle = '#f1c27d';
+    mCtx.beginPath();
+    mCtx.arc(0, -40, 75, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.fillStyle = '#2d1e12';
+    mCtx.beginPath();
+    mCtx.arc(0, -65, 76, Math.PI, 0);
+    mCtx.fill();
+    mCtx.fillStyle = '#111';
+    mCtx.fillRect(-55, -55, 48, 24);
+    mCtx.fillRect(7, -55, 48, 24);
+    mCtx.fillRect(-7, -50, 14, 6);
+    mCtx.strokeStyle = '#fff';
+    mCtx.lineWidth = 6;
+    mCtx.beginPath();
+    mCtx.arc(0, -25, 32, 0.15 * Math.PI, 0.85 * Math.PI);
+    mCtx.stroke();
+    mCtx.fillStyle = '#00cec9';
+    mCtx.fillRect(85, -30, 46, 95);
+    mCtx.fillStyle = '#fff';
+    mCtx.font = 'bold 14px sans-serif';
+    mCtx.textAlign = 'center';
+    mCtx.fillText('LIT', 108, 12);
+    mCtx.fillText('ENERGY', 108, 30);
+    mCtx.restore();
+
+    drawMemeText(mCtx, 'COUNTER-TERRORISTS WIN!', w / 2, 75, 46);
+    drawMemeText(mCtx, 'ЛИТВИН НА КОНДИЦИЯХ РАЗДЕФАЛ БОМБУ!', w / 2, h - 115, 40);
+  } else {
+    const grad = mCtx.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w * 0.7);
+    grad.addColorStop(0, '#fdcb6e');
+    grad.addColorStop(1, '#d63031');
+    mCtx.fillStyle = grad;
+    mCtx.fillRect(0, 0, w, h);
+
+    mCtx.save();
+    mCtx.translate(w / 2, h * 0.52);
+    mCtx.fillStyle = '#e0ac69';
+    mCtx.beginPath();
+    mCtx.arc(0, -35, 78, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.fillStyle = '#1e1e1e';
+    mCtx.beginPath();
+    mCtx.arc(0, -60, 78, Math.PI, 0);
+    mCtx.fill();
+    mCtx.beginPath();
+    mCtx.arc(0, -20, 76, 0.1 * Math.PI, 0.9 * Math.PI);
+    mCtx.fill();
+    mCtx.fillStyle = '#fff';
+    mCtx.beginPath();
+    mCtx.arc(-26, -50, 14, 0, Math.PI * 2);
+    mCtx.arc(26, -50, 14, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.fillStyle = '#000';
+    mCtx.beginPath();
+    mCtx.arc(-26, -50, 6, 0, Math.PI * 2);
+    mCtx.arc(26, -50, 6, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.fillStyle = '#fff';
+    mCtx.beginPath();
+    mCtx.arc(0, -18, 30, 0, Math.PI);
+    mCtx.fill();
+    mCtx.restore();
+
+    drawMemeText(mCtx, 'COUNTER-TERRORISTS WIN!', w / 2, 75, 46);
+    drawMemeText(mCtx, 'БАЙРА ОДОБРЯЕТ: 10 ИЗ 10 ПО АЛГЕБРЕ!', w / 2, h - 115, 40);
+  }
+}
+
+function triggerGameOver() {
+  gameState = 'gameover';
+  const endScreen = document.getElementById('end-screen');
+  const mCanvas = document.getElementById('meme-canvas');
+  mCanvas.width = window.innerWidth;
+  mCanvas.height = window.innerHeight;
+  const mCtx = mCanvas.getContext('2d');
+  endScreen.style.display = 'flex';
+
+  mCtx.fillStyle = '#1e0000';
+  mCtx.fillRect(0, 0, mCanvas.width, mCanvas.height);
+  drawMemeText(mCtx, 'ВРЕМЯ ВЫШЛО! БОМБА ВЗОРВАЛАСЬ 💥', mCanvas.width / 2, mCanvas.height / 2 - 20, 44);
+  drawMemeText(mCtx, 'Попробуй ещё раз!', mCanvas.width / 2, mCanvas.height / 2 + 45, 32);
+}
+
+function drawMemeText(context, text, x, y, size) {
+  context.save();
+  context.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+  context.textAlign = 'center';
+  context.lineWidth = 8;
+  context.strokeStyle = '#000';
+  context.strokeText(text, x, y);
+  context.fillStyle = '#fff';
+  context.fillText(text, x, y);
+  context.restore();
+}
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (gameState !== 'menu') {
+    drawBackground();
+    drawEnemy();
+    drawBomb();
+    drawParticles();
+    drawFirstPersonWeapon();
+    drawCrosshair();
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+gameLoop();
+</script>
+</body>
+</html>
